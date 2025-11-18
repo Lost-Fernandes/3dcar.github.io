@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>3D Carousel Gallery — único arquivo</title>
+  <style>
+    /* ===== reset / base ===== */
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%;font-family:Inter,system-ui,Arial,Helvetica,sans-serif;background:#0e0f11;color:#fff}
+    a{color:inherit;text-decoration:none}
+
+    /* ===== layout ===== */
+    main{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:28px}
+    .github-button{position:fixed;right:18px;bottom:18px;background:#111;border:1px solid rgba(255,255,255,0.06);padding:10px 12px;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,0.5)}
+    .github-button:hover{transform:translateY(-2px)}
+
+    /* ===== carousel ===== */
+    .drag-container{
+      width:100%;
+      max-width:900px;
+      height:420px;
+      perspective:1000px;
+      position:relative;
+      touch-action:none;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      margin:0 auto;
+    }
+
+    #spin-container{
+      width:120px;height:170px;
+      position:absolute;
+      left:50%;
+      top:50%;
+      transform-style:preserve-3d;
+      transform:translate(-50%,-50%) rotateX(-10deg) rotateY(0deg);
+      transition:transform 0.2s linear;
+    }
+
+    .spin-container img, .spin-container video, .spin-container p{
+      position:absolute;left:50%;top:50%;transform-style:preserve-3d;
+      transform-origin:center center;
+      width:120px;height:170px;object-fit:cover;border-radius:12px;
+      box-shadow:0 14px 30px rgba(0,0,0,0.6);backface-visibility:hidden;
+      translate:-50% -50%;
+    }
+    .spin-container p{display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;background:linear-gradient(0deg,rgba(0,0,0,0.45),rgba(0,0,0,0.15));color:#fff;padding:8px;border-radius:8px}
+
+    .carousel-video{width:120px;height:170px;border-radius:12px;object-fit:cover}
+
+    /* ground */
+    .ground{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotateX(90deg);background:radial-gradient(circle at 50% 50%, rgba(255,255,255,0.03), rgba(255,255,255,0));filter:blur(10px);z-index:-1;border-radius:50%}
+
+    /* spin animations */
+    @keyframes spin { from { transform: rotateY(0deg); } to { transform: rotateY(360deg); } }
+    @keyframes spinRevert { from { transform: rotateY(360deg); } to { transform: rotateY(0deg); } }
+
+    /* music control */
+    .music-control{position:fixed;left:18px;bottom:18px;background:#111;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.06)}
+    .music-control button{background:transparent;border:0;color:#fff;cursor:pointer}
+
+    /* responsive */
+    @media (max-width:640px){
+      .drag-container{height:340px}
+      .spin-container img, .spin-container video{width:100px;height:140px}
+      #spin-container{width:100px;height:140px}
+    }
+
+  </style>
+</head>
+<body>
+  <main>
+    <h1 style="font-size:20px">Divulgue sua Marca Aqui!</h1>
+
+    <!-- music -->
+    <div class="music-control">
+      <button id="music-toggle">▶︎ Música</button>
+      <audio id="bg-music" loop src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_bf6c1b7279.mp3?filename=relaxing-meditation-10879.mp3"></audio>
+    </div>
+
+    <!-- carousel -->
+    <div id="drag-container" class="drag-container">
+      <div id="spin-container" class="spin-container">
+        <img src="https://iili.io/2Pi5qZX.md.jpg" alt="" />
+        <img src="https://iili.io/2PiXRgS.th.jpg" alt="" />
+        <img src="https://iili.io/2PikXne.th.jpg" alt="" />
+        <img src="https://iili.io/HTjHKrl.jpg" alt="" />
+        <img src="https://iili.io/2Pirx8G.th.jpg" alt="" />
+        <img src="https://iili.io/2PiilsV.th.jpg" alt="" />
+        <img src="https://images.pexels.com/photos/139829/pexels-photo-139829.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500" alt="" />
+        <video 
+          id="sample-video"
+          class="carousel-video"
+          src="https://video.gumlet.io/6745e593080b60408ca085f7/678d3af1f9807bdad9fd105d/download.mp4"
+          loop autoplay playsinline muted controls
+        ></video>
+        <p>Pascoal Fernandes 🔥</p>
+      </div>
+
+      <div id="ground" class="ground"></div>
+    </div>
+
+    <a href="colocar link" target="_blank" rel="noopener noreferrer" class="github-button">Pascoal ⭐</a>
+  </main>
+
+  <script>
+    (function(){
+      // settings
+      var radius = 240;
+      var autoRotate = true;
+      var rotateSpeed = -60; // seconds for full rotation (negative for reverse)
+      var imgWidth = 120;
+      var imgHeight = 170;
+
+      // DOM
+      var odrag = document.getElementById('drag-container');
+      var ospin = document.getElementById('spin-container');
+      var aImg = ospin.getElementsByTagName('img');
+      var aVid = ospin.getElementsByTagName('video');
+      var aEle = Array.prototype.slice.call(aImg).concat(Array.prototype.slice.call(aVid));
+
+      // sizes
+      ospin.style.width = imgWidth + "px";
+      ospin.style.height = imgHeight + "px";
+
+      var ground = document.getElementById('ground');
+      ground.style.width = radius * 3 + "px";
+      ground.style.height = radius * 3 + "px";
+
+      // transform items into circle
+      function init(delayTime) {
+        for (var i = 0; i < aEle.length; i++) {
+          var angle = i * (360 / aEle.length);
+          aEle[i].style.transform = "rotateY(" + angle + "deg) translateZ(" + radius + "px) translate(-50%,-50%)";
+          aEle[i].style.transition = "transform 1s";
+          aEle[i].style.transitionDelay = (delayTime || (aEle.length - i) / 4) + "s";
+        }
+      }
+      init();
+
+      function applyTranform(obj, tX, tY) {
+        // limit vertical tilt so it doesn't flip
+        if(tY > 80) tY = 80;
+        if(tY < -80) tY = -80;
+        obj.style.transform = "translate(-50%,-50%) rotateX(" + (-tY) + "deg) rotateY(" + tX + "deg)";
+      }
+
+      function playSpin(yes) {
+        if(!ospin) return;
+        ospin.style.animationPlayState = (yes ? 'running' : 'paused');
+      }
+
+      // auto spin
+      if (autoRotate) {
+        var animationName = (rotateSpeed > 0 ? 'spin' : 'spinRevert');
+        ospin.style.animation = animationName + " " + Math.abs(rotateSpeed) + "s infinite linear";
+      }
+
+      // drag / rotate
+      var sX, sY, desX = 0, desY = 0, tX = 0, tY = 10;
+      document.addEventListener('pointerdown', function (e) {
+        // only start drag when pointer is inside the drag container
+        if(!e.isPrimary) return;
+        var rect = odrag.getBoundingClientRect();
+        if(e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) return;
+
+        clearInterval(odrag.timer);
+        e = e || window.event;
+        sX = e.clientX;
+        sY = e.clientY;
+
+        function onMove(e) {
+          e = e || window.event;
+          var nX = e.clientX, nY = e.clientY;
+          desX = nX - sX;
+          desY = nY - sY;
+          tX += desX * 0.1;
+          tY += desY * 0.1;
+          applyTranform(ospin, tX, tY);
+          sX = nX; sY = nY;
+        }
+
+        function onUp() {
+          odrag.timer = setInterval(function () {
+            desX *= 0.95;
+            desY *= 0.95;
+            tX += desX * 0.1;
+            tY += desY * 0.1;
+            applyTranform(ospin, tX, tY);
+            playSpin(false);
+            if (Math.abs(desX) < 0.5 && Math.abs(desY) < 0.5) {
+              clearInterval(odrag.timer);
+              playSpin(true);
+            }
+          }, 17);
+          document.removeEventListener('pointermove', onMove);
+          document.removeEventListener('pointerup', onUp);
+        }
+
+        document.addEventListener('pointermove', onMove);
+        document.addEventListener('pointerup', onUp);
+        return false;
+      });
+
+      // zoom with mouse wheel
+      document.addEventListener('wheel', function(e){
+        e = e || window.event;
+        var d = (e.deltaY < 0) ? 10 : -10;
+        radius += d;
+        if(radius < 80) radius = 80;
+        if(radius > 800) radius = 800;
+        init(1);
+      }, {passive:true});
+
+      // music toggle
+      var musicBtn = document.getElementById('music-toggle');
+      var audio = document.getElementById('bg-music');
+      musicBtn.addEventListener('click', function(){
+        if(audio.paused){ audio.play(); musicBtn.textContent = '⏸︎ Música'; }
+        else { audio.pause(); musicBtn.textContent = '▶︎ Música'; }
+      });
+
+      // video click toggles
+      for(var i=0;i<aVid.length;i++){
+        (function(v){
+          v.addEventListener('click', function(e){
+            e.stopPropagation();
+            if(v.paused) v.play(); else v.pause();
+          });
+        })(aVid[i]);
+      }
+
+      // initial transform (for the spin container)
+      applyTranform(ospin, tX, tY);
+
+      // resize handler to keep ground size coherent
+      window.addEventListener('resize', function(){
+        ground.style.width = radius * 3 + "px";
+        ground.style.height = radius * 3 + "px";
+      });
+    })();
+  </script>
+</body>
+</html>
